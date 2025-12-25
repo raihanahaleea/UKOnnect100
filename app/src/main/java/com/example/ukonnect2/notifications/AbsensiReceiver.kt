@@ -64,8 +64,8 @@ object AbsensiReminderScheduler {
 
         val now = Calendar.getInstance()
         val trigger = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 22)
-            set(Calendar.MINUTE, 40)
+            set(Calendar.HOUR_OF_DAY, 16)
+            set(Calendar.MINUTE, 25)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
             if (before(now)) {

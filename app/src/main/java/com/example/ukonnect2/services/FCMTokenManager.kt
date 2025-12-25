@@ -39,7 +39,7 @@ class FCMTokenManager(private val context: Context) {
     /** Kirim token ke server */
     suspend fun sendTokenToServer(token: String) {
         try {
-            // Kirim token ke server
+
             api.updateFCMToken(token)
             saveToken(token)
         } catch (e: Exception) {

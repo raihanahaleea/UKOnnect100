@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ukonnect2.R
 import com.example.ukonnect2.network.AbsensiDto
+import com.example.ukonnect2.network.AbsensiUpsertRequest
 import com.example.ukonnect2.network.RetrofitClient
 import kotlinx.coroutines.launch
 
@@ -29,6 +31,8 @@ fun AbsensiScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val api = remember { RetrofitClient.instance }
     var riwayatList by remember { mutableStateOf<List<AbsensiDto>>(emptyList()) }
+    var editItem by remember { mutableStateOf<AbsensiDto?>(null) }
+    var editNamaKegiatan by remember { mutableStateOf("") }
 
     fun refresh() {
         scope.launch {
@@ -41,6 +45,60 @@ fun AbsensiScreen(onBack: () -> Unit) {
 
     LaunchedEffect(Unit) {
         refresh()
+    }
+
+    if (editItem != null) {
+        AlertDialog(
+            onDismissRequest = { editItem = null },
+            title = { Text("Edit Nama Kegiatan") },
+            text = {
+                OutlinedTextField(
+                    value = editNamaKegiatan,
+                    onValueChange = { editNamaKegiatan = it },
+                    label = { Text("Nama kegiatan") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val current = editItem ?: return@Button
+                        val newTipe = editNamaKegiatan.trim()
+                        if (newTipe.isBlank()) {
+                            editItem = null
+                            return@Button
+                        }
+
+                        scope.launch {
+                            try {
+                                api.upsertAbsensi(
+                                    AbsensiUpsertRequest(
+                                        id = current.id,
+                                        tanggal = current.tanggal,
+                                        jam = current.jam,
+                                        tipe = newTipe,
+                                        qrValue = current.qrValue,
+                                        status = current.status
+                                    )
+                                )
+                                refresh()
+                            } catch (_: Exception) {
+                            } finally {
+                                editItem = null
+                            }
+                        }
+                    }
+                ) {
+                    Text("Simpan")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editItem = null }) {
+                    Text("Batal")
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -88,6 +146,10 @@ fun AbsensiScreen(onBack: () -> Unit) {
                     riwayatList.forEach { item ->
                         RiwayatCard(
                             item = item,
+                            onEdit = {
+                                editItem = item
+                                editNamaKegiatan = item.tipe
+                            },
                             onDelete = {
                                 scope.launch {
                                     try {
@@ -109,6 +171,7 @@ fun AbsensiScreen(onBack: () -> Unit) {
 @Composable
 fun RiwayatCard(
     item: AbsensiDto,
+    onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     Card(
@@ -156,6 +219,9 @@ fun RiwayatCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Default.Edit, contentDescription = "Edit", tint = Color(0xFFFF9800))
             }
             IconButton(onClick = onDelete) {
                 Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = Color.Red)

@@ -21,10 +21,16 @@ data class BottomNavItem(
 fun BottomNavBar(
     currentRoute: String?,
     onNavigate: (String) -> Unit,
-    onAbsenClick: () -> Unit // 👈 1. TAMBAHKAN PARAMETER INI
+    onAbsenClick: () -> Unit
 ) {
     val orange = Color(0xFFFF9800)
     val gray = Color(0xFF374151)
+
+    // Highlight Beranda jika rute saat ini adalah galeri atau absensi
+    val effectiveRoute = when (currentRoute) {
+        "galeri", "absensi" -> "beranda"
+        else -> currentRoute
+    }
 
     val items = listOf(
         BottomNavItem("beranda", "Beranda", R.drawable.ic_home),
@@ -34,53 +40,53 @@ fun BottomNavBar(
     )
 
     Box {
-        // Navbar background
         NavigationBar(
             containerColor = Color.White,
             tonalElevation = 8.dp
         ) {
             items.forEachIndexed { index, item ->
-                // Spacer di tengah agar tombol Absen muat di atas
-                if (index == 2) Spacer(Modifier.weight(1f, true))
+                if (index == 2) Spacer(Modifier.weight(0.3f)) // Space untuk FAB
 
-                val selected = currentRoute == item.route
+                val selected = effectiveRoute == item.route
+
                 NavigationBarItem(
                     selected = selected,
-                    onClick = { onNavigate(item.route) }, // Ini untuk navigasi tab (DALAM)
+                    onClick = { onNavigate(item.route) },
                     icon = {
                         Icon(
                             painter = painterResource(id = item.icon),
                             contentDescription = item.title,
-                            modifier = Modifier.size(22.dp),
-                            tint = if (selected) orange else gray
+                            modifier = Modifier.size(24.dp)
                         )
                     },
                     label = {
-                        Text(
-                            text = item.title,
-                            fontSize = 11.sp,
-                            color = if (selected) orange else gray
-                        )
+                        Text(text = item.title, fontSize = 10.sp)
                     },
-                    alwaysShowLabel = true
+                    alwaysShowLabel = true,
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = orange,
+                        selectedTextColor = orange,
+                        unselectedIconColor = gray,
+                        unselectedTextColor = gray,
+                        indicatorColor = Color.Transparent // Menghilangkan background bulat/pill
+                    )
                 )
             }
         }
 
-        // Tombol Absen melayang di tengah
         FloatingActionButton(
-            onClick = { onAbsenClick() }, // 👈 2. UBAH INI (untuk navigasi LUAR)
+            onClick = onAbsenClick,
             containerColor = orange,
             contentColor = Color.White,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = (-28).dp)
-                .size(64.dp),
-            elevation = FloatingActionButtonDefaults.elevation(8.dp)
+                .offset(y = (-24).dp)
+                .size(60.dp),
+            elevation = FloatingActionButtonDefaults.elevation(4.dp)
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.ic_qr), // ganti dengan ikon QR kamu
-                contentDescription = "Absen",
+                painter = painterResource(id = R.drawable.ic_qr),
+                contentDescription = "Scan QR",
                 modifier = Modifier.size(28.dp)
             )
         }

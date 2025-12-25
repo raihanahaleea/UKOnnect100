@@ -1,6 +1,7 @@
 package com.example.ukonnect2.ui.screen
 
 import android.app.Application
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -33,6 +34,7 @@ import kotlinx.coroutines.launch
 import com.example.ukonnect2.network.PeminjamanCreateRequest
 import com.example.ukonnect2.network.PeminjamanDto
 import com.example.ukonnect2.network.RetrofitClient
+import com.example.ukonnect2.notifications.LoanReminderScheduler
 
 // --- DATA MODELS (Tetap Sama) ---
 data class Equipment(
@@ -264,6 +266,10 @@ fun DaftarAlat(viewModel: PeminjamanViewModel) {
     val context = LocalContext.current
     // FCM handles scheduling automatically
 
+    val loanScheduler = remember {
+        LoanReminderScheduler(context.applicationContext)
+    }
+
     // State untuk mengontrol tampilan dialog izin
     var showPermissionDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -271,7 +277,8 @@ fun DaftarAlat(viewModel: PeminjamanViewModel) {
     val hasExactAlarmPermission: Boolean by remember {
         derivedStateOf {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                true // FCM handles scheduling automatically
+                val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                alarmManager.canScheduleExactAlarms()
             } else {
                 true // Dianggap diizinkan secara default pada API < 31
             }
@@ -303,7 +310,7 @@ fun DaftarAlat(viewModel: PeminjamanViewModel) {
                                     tglMulai = tglMulai,
                                     tglSelesai = tglSelesai,
                                     onPinjamSuccess = { newLoan ->
-                                        // FCM handles scheduling automatically
+                                        loanScheduler.scheduleReminder(newLoan)
                                     }
                                 )
                             } else {
@@ -332,7 +339,7 @@ fun DaftarAlat(viewModel: PeminjamanViewModel) {
             confirmButton = {
                 Button(onClick = {
                     showPermissionDialog = false
-                    true // FCM handles scheduling automatically
+                    loanScheduler.requestExactAlarmPermission()
                 }) { Text("Buka Pengaturan") }
             },
             dismissButton = {
@@ -354,6 +361,10 @@ fun SedangDipinjamList(viewModel: PeminjamanViewModel) {
 
     val context = LocalContext.current
     // FCM handles scheduling automatically
+
+    val loanScheduler = remember {
+        LoanReminderScheduler(context.applicationContext)
+    }
 
     if (data.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -438,7 +449,7 @@ fun SedangDipinjamList(viewModel: PeminjamanViewModel) {
                                 onClick = {
                                     showReturnDialog = false
                                     viewModel.kembalikan(loan, qty) { loanId ->
-                                        // FCM handles scheduling automatically
+                                        loanScheduler.cancelReminder(loanId)
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00A85A))
@@ -463,7 +474,7 @@ fun SedangDipinjamList(viewModel: PeminjamanViewModel) {
                                 onClick = {
                                     showCancelDialog = false
                                     viewModel.batalkanPinjaman(loan) { loanId ->
-                                        // FCM handles scheduling automatically
+                                        loanScheduler.cancelReminder(loanId)
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
@@ -489,6 +500,10 @@ fun RiwayatList(viewModel: PeminjamanViewModel) {
 
     val context = LocalContext.current
     // FCM handles scheduling automatically
+
+    val loanScheduler = remember {
+        LoanReminderScheduler(context.applicationContext)
+    }
 
     if (data.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -535,6 +550,7 @@ fun RiwayatList(viewModel: PeminjamanViewModel) {
                             Button(onClick = {
                                 showDeleteDialog = false
                                 viewModel.hapusLoan(loan) { loanId -> /* FCM handles scheduling automatically */ }
+                                loanScheduler.cancelReminder(loan.id)
                             }, colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) {
                                 Text("Hapus", color = Color.White)
                             }

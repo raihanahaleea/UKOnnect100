@@ -11,7 +11,7 @@ object SessionManager {
 
     private lateinit var prefs: SharedPreferences
 
-    // Harus dipanggil sekali di Application atau MainActivity sebelum pakai
+
     fun init(context: Context) {
         if (!::prefs.isInitialized) {
             prefs = context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)

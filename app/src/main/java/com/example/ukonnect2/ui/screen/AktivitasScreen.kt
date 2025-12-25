@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationCompat
 import com.example.ukonnect2.R
+import com.example.ukonnect2.notifications.AktivitasReminderScheduler
 import com.example.ukonnect2.network.AktivitasDto
 import com.example.ukonnect2.network.AktivitasUpsertRequest
 import com.example.ukonnect2.network.RetrofitClient
@@ -115,6 +116,10 @@ fun AktivitasScreen() {
     val redWarning = Color(0xFFFF5722)
     val greenSuccess = Color(0xFF4CAF50)
 
+    val aktivitasScheduler = remember {
+        AktivitasReminderScheduler(context.applicationContext)
+    }
+
     val scope = rememberCoroutineScope()
     val api = remember { RetrofitClient.instance }
 
@@ -133,6 +138,18 @@ fun AktivitasScreen() {
             val items = api.getAktivitas()
             sampleJadwal.clear()
             sampleJadwal.addAll(items.map { dtoToJadwalItem(it) })
+
+            items.forEach { dto ->
+                if (dbStatusToJadwal(dto.status) == AktivitasStatus.UPCOMING) {
+                    aktivitasScheduler.scheduleReminder(
+                        aktivitasId = dto.id,
+                        waktuMillis = dto.startTimeMillis,
+                        title = dto.title
+                    )
+                } else {
+                    aktivitasScheduler.cancelReminder(dto.id)
+                }
+            }
         } catch (e: Exception) {
             Toast.makeText(context, "Gagal memuat aktivitas: ${e.message}", Toast.LENGTH_LONG).show()
         }
@@ -240,6 +257,7 @@ fun AktivitasScreen() {
                     // FCM handles scheduling automatically
                     scope.launch {
                         try {
+                            aktivitasScheduler.cancelReminder(id)
                             api.deleteAktivitas(id)
                             refreshAktivitas()
                         } catch (e: Exception) {
@@ -262,6 +280,7 @@ fun AktivitasScreen() {
                                     status = jadwalStatusToDb(updated.status)
                                 )
                             )
+                            aktivitasScheduler.cancelReminder(updated.id)
                             refreshAktivitas()
                         } catch (e: Exception) {
                             Toast.makeText(context, "Gagal update status: ${e.message}", Toast.LENGTH_LONG).show()
@@ -442,6 +461,16 @@ fun AktivitasScreen() {
                                                 status = jadwalStatusToDb(status)
                                             )
                                         )
+                                    }
+
+                                    if (dbStatusToJadwal(saved.status) == AktivitasStatus.UPCOMING) {
+                                        aktivitasScheduler.scheduleReminder(
+                                            aktivitasId = saved.id,
+                                            waktuMillis = saved.startTimeMillis,
+                                            title = saved.title
+                                        )
+                                    } else {
+                                        aktivitasScheduler.cancelReminder(saved.id)
                                     }
 
                                     // FCM handles scheduling automatically

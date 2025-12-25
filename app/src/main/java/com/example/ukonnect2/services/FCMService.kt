@@ -31,7 +31,7 @@ class FCMService : FirebaseMessagingService() {
 
         Log.d("FCM_MSG", "Message received")
 
-        // Notification payload
+
         remoteMessage.notification?.let {
             showNotification(
                 title = it.title ?: "UKOnnect",
@@ -39,7 +39,7 @@ class FCMService : FirebaseMessagingService() {
             )
         }
 
-        // Data payload
+
         if (remoteMessage.data.isNotEmpty()) {
             val title = remoteMessage.data["title"] ?: "UKOnnect"
             val body = remoteMessage.data["body"] ?: "Anda memiliki notifikasi baru"
@@ -53,7 +53,7 @@ class FCMService : FirebaseMessagingService() {
         val notificationManager =
             getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        // Android 8+
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,

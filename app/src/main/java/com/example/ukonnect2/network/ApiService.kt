@@ -94,7 +94,7 @@ data class LoginResponse(val message: String, val user: String?, val userId: Int
 data class RegisterRequest(val username: String, val password: String)
 data class RegisterResponse(val message: String, val userId: Int?)
 
-// Aktivitas
+
 data class AktivitasDto(
     val id: Int,
     val title: String,
@@ -110,7 +110,7 @@ data class AktivitasUpsertRequest(
 )
 data class MessageResponse(val message: String)
 
-// Alat
+
 data class AlatDto(
     val id: String,
     val nama: String,
@@ -119,7 +119,7 @@ data class AlatDto(
     val iconKey: String?
 )
 
-// Peminjaman
+
 data class PeminjamanDto(
     val id: String,
     val alatId: String,
@@ -139,7 +139,7 @@ data class PeminjamanCreateRequest(
 data class PeminjamanKembalikanRequest(val qty: Int)
 data class PeminjamanKembalikanResponse(val message: String, val id: String, val jumlahSisa: Int, val status: String)
 
-// Galeri
+
 data class GaleriDto(
     val id: Int,
     val imageUrl: String,
@@ -150,7 +150,7 @@ data class GaleriDto(
     val createdAtMillis: Long
 )
 
-// Absensi
+
 data class AbsensiDto(
     val id: String,
     val tanggal: String,
